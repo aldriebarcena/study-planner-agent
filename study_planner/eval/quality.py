@@ -1,22 +1,12 @@
-"""Soft quality scores (0-1, higher is better) for schedules that already pass the validators.
-
-Hard constraint violations stay validator failures and are not scored. A criterion is None
-when its preference is unset or there is nothing to measure; `overall` averages the rest.
-
-- priority: share of task pairs where the higher-priority task (3 = high) finishes first
-- study_period: share of minutes in the preferred period (morning <12, afternoon 12-17, evening 17+)
-- session_duration: per block, 1 - |minutes - session_minutes| / session_minutes (min 0)
-- breaks: share of same-day gaps >= min_break_minutes
-- deadline_buffer: per task, hours between last block and deadline / 24 (max 1)
-- spread: per task, distinct days used / number of blocks
-- fragmentation: share of blocks >= 30 min and not back-to-back with the same task
-"""
-
 from datetime import datetime, timedelta
 
 from study_planner.schemas import Schedule, SchedulingPreferences, StudyBlock, Task
 
-PERIODS = {"morning": (0, 12), "afternoon": (12, 17), "evening": (17, 24)}
+PERIODS = {
+    "morning": (0, 12),
+    "afternoon": (12, 17),
+    "evening": (17, 24),
+}
 
 
 def _minutes(start: datetime, end: datetime) -> float:
@@ -25,55 +15,215 @@ def _minutes(start: datetime, end: datetime) -> float:
 
 def _mean(values) -> float | None:
     values = list(values)
-    return sum(values) / len(values) if values else None
+
+    if not values:
+        return None
+
+    return sum(values) / len(values)
 
 
 def _period_share(blocks: list[StudyBlock], start_hour: int, end_hour: int) -> float | None:
-    def inside(block: StudyBlock) -> float:
-        day = block.start.replace(hour=0, minute=0, second=0, microsecond=0)
-        return max(
-            0.0,
-            _minutes(
-                max(block.start, day + timedelta(hours=start_hour)), min(block.end, day + timedelta(hours=end_hour))
-            ),
-        )
+    total_minutes = 0
+    period_minutes = 0
 
-    total = sum(_minutes(b.start, b.end) for b in blocks)
-    return sum(inside(b) for b in blocks) / total if total else None
+    for block in blocks:
+        total_minutes += _minutes(block.start, block.end)
+
+        day = block.start.replace(hour=0, minute=0, second=0, microsecond=0)
+        period_start = day + timedelta(hours=start_hour)
+        period_end = day + timedelta(hours=end_hour)
+
+        start = max(block.start, period_start)
+        end = min(block.end, period_end)
+
+        if end > start:
+            period_minutes += _minutes(start, end)
+
+    if total_minutes == 0:
+        return None
+
+    return period_minutes / total_minutes
+
+
+def score_priority(tasks: list[Task], blocks_by_task: dict) -> float | None:
+    scheduled_tasks = []
+
+    for task in tasks:
+        if blocks_by_task[task.id]:
+            scheduled_tasks.append(task)
+
+    scores = []
+
+    for task1 in scheduled_tasks:
+        for task2 in scheduled_tasks:
+            if task1.priority <= task2.priority:
+                continue
+
+            task1_end = blocks_by_task[task1.id][-1].end
+            task2_end = blocks_by_task[task2.id][-1].end
+
+            scores.append(float(task1_end <= task2_end))
+
+    return _mean(scores)
+
+
+def score_session_duration(blocks: list[StudyBlock], session_minutes: int | None) -> float | None:
+    if session_minutes is None:
+        return None
+
+    scores = []
+
+    for block in blocks:
+        minutes = _minutes(block.start, block.end)
+        difference = abs(minutes - session_minutes)
+        score = 1 - difference / session_minutes
+        scores.append(max(0.0, score))
+
+    return _mean(scores)
+
+
+def score_breaks(blocks: list[StudyBlock], min_break_minutes: int) -> float | None:
+    if not min_break_minutes:
+        return None
+
+    gaps = []
+
+    for i in range(len(blocks) - 1):
+        current = blocks[i]
+        next_block = blocks[i + 1]
+
+        if current.end.date() != next_block.start.date():
+            continue
+
+        gap = _minutes(current.end, next_block.start)
+        gaps.append(float(gap >= min_break_minutes))
+
+    return _mean(gaps)
+
+
+def score_deadline_buffer(tasks: list[Task], blocks_by_task: dict) -> float | None:
+    scores = []
+
+    for task in tasks:
+        blocks = blocks_by_task[task.id]
+
+        if not blocks:
+            continue
+
+        finish = blocks[-1].end
+        minutes_before_deadline = _minutes(finish, task.deadline)
+
+        score = minutes_before_deadline / (24 * 60)
+        score = min(1.0, max(0.0, score))
+
+        scores.append(score)
+
+    return _mean(scores)
+
+
+def score_spread(tasks: list[Task], blocks_by_task: dict, spread_across_days: bool) -> float | None:
+    if not spread_across_days:
+        return None
+
+    scores = []
+
+    for task in tasks:
+        blocks = blocks_by_task[task.id]
+
+        if not blocks:
+            continue
+
+        days = set()
+
+        for block in blocks:
+            days.add(block.start.date())
+
+        scores.append(len(days) / len(blocks))
+
+    return _mean(scores)
+
+
+def score_fragmentation(blocks: list[StudyBlock]) -> float | None:
+    scores = []
+
+    for block in blocks:
+        long_enough = _minutes(block.start, block.end) >= 30
+        adjacent_same_task = False
+
+        for other in blocks:
+            if other is block:
+                continue
+
+            if other.task_id != block.task_id:
+                continue
+
+            if other.end == block.start or other.start == block.end:
+                adjacent_same_task = True
+                break
+
+        scores.append(float(long_enough and not adjacent_same_task))
+
+    return _mean(scores)
 
 
 def score_schedule(
-    schedule: Schedule, tasks: list[Task], preferences: SchedulingPreferences | None = None
+    schedule: Schedule,
+    tasks: list[Task],
+    preferences: SchedulingPreferences | None = None,
 ) -> dict[str, float | None]:
-    prefs = preferences or SchedulingPreferences()
-    blocks = sorted(schedule.blocks, key=lambda b: (b.start, b.end, b.task_id))
-    by_task = {t.id: [b for b in blocks if b.task_id == t.id] for t in tasks}
-    scheduled = [t for t in tasks if by_task[t.id]]
-    finish = {t.id: by_task[t.id][-1].end for t in scheduled}
-    same_day_gaps = [_minutes(a.end, b.start) for a, b in zip(blocks, blocks[1:]) if a.end.date() == b.start.date()]
-    session = prefs.session_minutes
+    if preferences is None:
+        preferences = SchedulingPreferences()
 
-    scores = {
-        "priority": _mean(
-            float(finish[a.id] <= finish[b.id]) for a in scheduled for b in scheduled if a.priority > b.priority
-        ),
-        "study_period": None if prefs.study_period == "any" else _period_share(blocks, *PERIODS[prefs.study_period]),
-        "session_duration": None
-        if session is None
-        else _mean(max(0.0, 1 - abs(_minutes(b.start, b.end) - session) / session) for b in blocks),
-        "breaks": None
-        if not prefs.min_break_minutes
-        else _mean(float(gap >= prefs.min_break_minutes) for gap in same_day_gaps),
-        "deadline_buffer": _mean(min(1.0, max(0.0, _minutes(finish[t.id], t.deadline) / (24 * 60))) for t in scheduled),
-        "spread": None
-        if not prefs.spread_across_days
-        else _mean(len({b.start.date() for b in by_task[t.id]}) / len(by_task[t.id]) for t in scheduled),
-        "fragmentation": _mean(
-            float(
-                _minutes(b.start, b.end) >= 30
-                and not any(o.task_id == b.task_id and (o.end == b.start or o.start == b.end) for o in blocks)
-            )
-            for b in blocks
-        ),
-    }
-    return {**scores, "overall": _mean(s for s in scores.values() if s is not None)}
+    blocks = sorted(schedule.blocks, key=lambda block: (block.start, block.end, block.task_id))
+
+    blocks_by_task = {}
+
+    for task in tasks:
+        blocks_by_task[task.id] = []
+
+    for block in blocks:
+        if block.task_id in blocks_by_task:
+            blocks_by_task[block.task_id].append(block)
+
+    scores = {}
+
+    scores["priority"] = score_priority(tasks, blocks_by_task)
+
+    if preferences.study_period == "any":
+        scores["study_period"] = None
+    else:
+        start_hour, end_hour = PERIODS[preferences.study_period]
+        scores["study_period"] = _period_share(blocks, start_hour, end_hour)
+
+    scores["session_duration"] = score_session_duration(
+        blocks,
+        preferences.session_minutes,
+    )
+
+    scores["breaks"] = score_breaks(
+        blocks,
+        preferences.min_break_minutes,
+    )
+
+    scores["deadline_buffer"] = score_deadline_buffer(
+        tasks,
+        blocks_by_task,
+    )
+
+    scores["spread"] = score_spread(
+        tasks,
+        blocks_by_task,
+        preferences.spread_across_days,
+    )
+
+    scores["fragmentation"] = score_fragmentation(blocks)
+
+    valid_scores = []
+
+    for score in scores.values():
+        if score is not None:
+            valid_scores.append(score)
+
+    scores["overall"] = _mean(valid_scores)
+
+    return scores

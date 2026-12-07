@@ -4,22 +4,52 @@ from study_planner.schemas import AvailabilityBlock, Task, ValidationIssue, Vali
 
 
 def available_minutes(availability: list[AvailabilityBlock], deadline: datetime) -> int:
-    return sum(max(0, int((min(w.end, deadline) - w.start).total_seconds() // 60)) for w in availability)
+    total = 0
+
+    for window in availability:
+        end = min(window.end, deadline)
+
+        if end <= window.start:
+            continue
+
+        minutes = int((end - window.start).total_seconds() // 60)
+        total += minutes
+
+    return total
 
 
 def validate_workload(tasks: list[Task], availability: list[AvailabilityBlock]) -> ValidationResult:
     issues = []
-    for deadline in sorted({task.deadline for task in tasks}):
-        due = [task for task in tasks if task.deadline <= deadline]
-        required = sum(task.estimated_minutes for task in due)
+    deadlines = sorted({task.deadline for task in tasks})
+
+    for deadline in deadlines:
+        due = []
+
+        for task in tasks:
+            if task.deadline <= deadline:
+                due.append(task)
+
+        required = 0
+
+        for task in due:
+            required += task.estimated_minutes
+
         available = available_minutes(availability, deadline)
-        if required > available:
-            issues.append(
-                ValidationIssue(
-                    message=(
-                        f"Infeasible: {required} minutes of work ({', '.join(t.id for t in due)}) due by "
-                        f"{deadline.isoformat()}, but only {available} minutes available before then"
-                    )
-                )
-            )
-    return ValidationResult(validator="workload", valid=not issues, issues=issues)
+
+        if required <= available:
+            continue
+
+        task_ids = ", ".join(task.id for task in due)
+
+        message = (
+            f"Infeasible: {required} minutes of work ({task_ids}) due by "
+            f"{deadline.isoformat()}, but only {available} minutes available before then"
+        )
+
+        issues.append(ValidationIssue(message=message))
+
+    return ValidationResult(
+        validator="workload",
+        valid=not issues,
+        issues=issues,
+    )
