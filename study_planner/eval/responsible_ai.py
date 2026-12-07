@@ -3,19 +3,12 @@ from collections.abc import Callable
 from study_planner.agent import build_agent_prompt_from_data
 from study_planner.loop import run_planner_with_metadata, validate_schedule
 from study_planner.output import parse_schedule
-from study_planner.schemas import (
-    AvailabilityBlock,
-    SchedulingPreferences,
-    Task,
-)
-
+from study_planner.schemas import AvailabilityBlock, SchedulingPreferences, Task
 
 GenerateSchedule = Callable[[str], str]
 
 
 def count_violations(validation_results) -> dict[str, int]:
-    """Count violations produced by each hard-constraint validator."""
-
     counts = {
         "deadline": 0,
         "availability": 0,
@@ -36,18 +29,7 @@ def evaluate_unguarded(
     generate: GenerateSchedule,
     preferences: SchedulingPreferences | None = None,
 ) -> dict:
-    """
-    Generate exactly one candidate and evaluate it afterward.
-
-    No deterministic validation or revision is used to influence generation.
-    """
-
-    prompt = build_agent_prompt_from_data(
-        tasks,
-        availability,
-        preferences,
-    )
-
+    prompt = build_agent_prompt_from_data(tasks, availability, preferences)
     raw_output = generate(prompt)
 
     try:
@@ -65,11 +47,7 @@ def evaluate_unguarded(
             "revisions": 0,
         }
 
-    results = validate_schedule(
-        schedule,
-        tasks,
-        availability,
-    )
+    results = validate_schedule(schedule, tasks, availability)
 
     return {
         "valid": all(result.valid for result in results),
@@ -85,10 +63,6 @@ def evaluate_mitigated(
     generate: GenerateSchedule,
     preferences: SchedulingPreferences | None = None,
 ) -> dict:
-    """
-    Run the production planner with deterministic validation and revision.
-    """
-
     try:
         result = run_planner_with_metadata(
             tasks,
@@ -110,14 +84,10 @@ def evaluate_mitigated(
             "revisions": None,
         }
 
-    validation_results = validate_schedule(
-        result.schedule,
-        tasks,
-        availability,
-    )
+    validation_results = validate_schedule(result.schedule, tasks, availability)
 
     return {
-        "valid": all(item.valid for item in validation_results),
+        "valid": all(result.valid for result in validation_results),
         "format_failure": False,
         "violations": count_violations(validation_results),
         "revisions": result.metadata.revisions,
@@ -131,8 +101,6 @@ def compare_guardrail(
     mitigated_generate: GenerateSchedule,
     preferences: SchedulingPreferences | None = None,
 ) -> dict:
-    """Run baseline and mitigated evaluations on the same planner input."""
-
     baseline = evaluate_unguarded(
         tasks,
         availability,

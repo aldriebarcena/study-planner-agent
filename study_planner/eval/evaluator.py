@@ -30,7 +30,9 @@ def load_eval_cases(cases_dir: str | Path | None = None) -> list[tuple[Path, dic
         if "expected_output" not in case:
             raise ValueError(f"{path.name}: missing expected_output")
 
-        if not isinstance(case["expected_output"].get("feasible"), bool):
+        feasible = case["expected_output"].get("feasible")
+
+        if not isinstance(feasible, bool):
             raise ValueError(f"{path.name}: expected_output.feasible must be boolean")
 
         cases.append((path, case))
@@ -52,7 +54,7 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
         format_failures = 0
         tool_call_failures = 0
 
-        def record_event(event: str) -> None:
+        def record_event(event: str):
             nonlocal validator_failures, format_failures
 
             if event == "validator_failure":
@@ -60,8 +62,9 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
             elif event == "format_failure":
                 format_failures += 1
 
-        def tracked_generate(prompt: str) -> str:
+        def tracked_generate(prompt: str):
             nonlocal attempts, tool_call_failures
+
             attempts += 1
 
             try:
@@ -76,14 +79,14 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
         quality = None
 
         try:
-            schedule = run_planning_loop(
-                path,
-                tracked_generate,
-                record_event=record_event,
-            )
+            schedule = run_planning_loop(path, tracked_generate, record_event=record_event)
+
+            tasks, _ = parse_planner_input(case)
+            preferences = parse_preferences(case)
+
             schedule_valid = True
             predicted_feasible = True
-            quality = score_schedule(schedule, parse_planner_input(case)[0], parse_preferences(case))
+            quality = score_schedule(schedule, tasks, preferences)
 
         except ValueError as exc:
             error = str(exc)
@@ -95,23 +98,30 @@ def evaluate_cases(generate: GenerateSchedule, cases_dir: str | Path | None = No
             error = str(exc)
 
         thresholds = case["expected_output"].get("quality")
-        results.append(
-            {
-                "case_id": case["id"],
-                "expected_feasible": expected_feasible,
-                "schedule_valid": schedule_valid,
-                "predicted_feasible": predicted_feasible,
-                "revisions": max(0, attempts - 1),
-                "validator_failures": validator_failures,
-                "format_failures": format_failures,
-                "tool_call_failures": tool_call_failures,
-                "error": error,
-                "quality": quality,
-                "preferences_respected": (
-                    all(quality[k] >= v for k, v in thresholds.items()) if thresholds and quality else None
-                ),
-            }
-        )
+        preferences_respected = None
+
+        if thresholds and quality:
+            preferences_respected = True
+
+            for key, minimum in thresholds.items():
+                if quality[key] < minimum:
+                    preferences_respected = False
+                    break
+
+        results.append({
+            "case_id": case["id"],
+            "expected_feasible": expected_feasible,
+            "schedule_valid": schedule_valid,
+            "predicted_feasible": predicted_feasible,
+            "revisions": max(0, attempts - 1),
+            "validator_failures": validator_failures,
+            "format_failures": format_failures,
+            "tool_call_failures": tool_call_failures,
+            "error": error,
+            "quality": quality,
+            "preferences_respected": preferences_respected,
+        })
+
     return results
 
 

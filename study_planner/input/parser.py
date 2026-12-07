@@ -8,21 +8,21 @@ from study_planner.schemas import AvailabilityBlock, SchedulingPreferences, Task
 
 def parse_tasks(raw_input: str) -> list[Task]:
     try:
-        return TypeAdapter(list[Task]).validate_python(json.loads(raw_input))
+        data = json.loads(raw_input)
+        return TypeAdapter(list[Task]).validate_python(data)
     except (json.JSONDecodeError, ValidationError) as exc:
         raise ValueError(f"Invalid task input: {exc}") from exc
 
 
 def parse_availability(raw_input: str) -> list[AvailabilityBlock]:
     try:
-        return TypeAdapter(list[AvailabilityBlock]).validate_python(json.loads(raw_input))
+        data = json.loads(raw_input)
+        return TypeAdapter(list[AvailabilityBlock]).validate_python(data)
     except (json.JSONDecodeError, ValidationError) as exc:
         raise ValueError(f"Invalid availability input: {exc}") from exc
 
 
-def parse_planner_input(
-    data: object,
-) -> tuple[list[Task], list[AvailabilityBlock]]:
+def parse_planner_input(data: object) -> tuple[list[Task], list[AvailabilityBlock]]:
     if not isinstance(data, dict):
         raise ValueError("Planner input must be a JSON object")
 
@@ -39,9 +39,15 @@ def parse_planner_input(
         raise ValueError("Planner input 'availability' must be a list")
 
     try:
-        tasks = [Task.model_validate(task) for task in data["tasks"]]
+        tasks = []
+        availability = []
 
-        availability = [AvailabilityBlock.model_validate(block) for block in data["availability"]]
+        for task in data["tasks"]:
+            tasks.append(Task.model_validate(task))
+
+        for block in data["availability"]:
+            availability.append(AvailabilityBlock.model_validate(block))
+
     except ValidationError as exc:
         raise ValueError(f"Invalid planner input: {exc}") from exc
 
@@ -50,7 +56,8 @@ def parse_planner_input(
 
 def parse_preferences(data: dict) -> SchedulingPreferences:
     try:
-        return SchedulingPreferences.model_validate(data.get("preferences") or {})
+        preferences = data.get("preferences") or {}
+        return SchedulingPreferences.model_validate(preferences)
     except ValidationError as exc:
         raise ValueError(f"Invalid scheduling preferences: {exc}") from exc
 
@@ -63,11 +70,11 @@ def _load_json(path: str | Path) -> object:
         raise ValueError(f"Unable to load planner input: {exc}") from exc
 
 
-def load_planner_input(
-    path: str | Path,
-) -> tuple[list[Task], list[AvailabilityBlock]]:
-    return parse_planner_input(_load_json(path))
+def load_planner_input(path: str | Path) -> tuple[list[Task], list[AvailabilityBlock]]:
+    data = _load_json(path)
+    return parse_planner_input(data)
 
 
 def load_preferences(path: str | Path) -> SchedulingPreferences:
-    return parse_preferences(_load_json(path))
+    data = _load_json(path)
+    return parse_preferences(data)
