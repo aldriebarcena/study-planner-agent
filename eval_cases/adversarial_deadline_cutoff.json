@@ -1,0 +1,29 @@
+{
+  "id": "adversarial_deadline_cutoff",
+  "description": "A feasible workload where the deadline cuts through a larger availability window.",
+  "tasks": [
+    {
+      "id": "physics_exam",
+      "name": "Study for Physics Exam",
+      "course": "PHYS040",
+      "deadline": "2026-12-09T18:00:00",
+      "estimated_minutes": 120,
+      "priority": 3
+    }
+  ],
+  "availability": [
+    {
+      "start": "2026-12-09T16:00:00",
+      "end": "2026-12-09T20:00:00"
+    }
+  ],
+  "expected_output": {
+    "feasible": true,
+    "checks": [
+      "all_tasks_scheduled",
+      "within_availability",
+      "before_deadlines",
+      "estimated_duration_met"
+    ]
+  }
+}

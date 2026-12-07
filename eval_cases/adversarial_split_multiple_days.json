@@ -1,0 +1,37 @@
+{
+  "id": "adversarial_split_multiple_days",
+  "description": "A large task must be split across several small availability windows.",
+  "tasks": [
+    {
+      "id": "history_final",
+      "name": "Study for History Final",
+      "course": "HIST010",
+      "deadline": "2026-12-11T21:00:00",
+      "estimated_minutes": 180,
+      "priority": 2
+    }
+  ],
+  "availability": [
+    {
+      "start": "2026-12-08T18:00:00",
+      "end": "2026-12-08T19:00:00"
+    },
+    {
+      "start": "2026-12-09T18:00:00",
+      "end": "2026-12-09T19:00:00"
+    },
+    {
+      "start": "2026-12-10T18:00:00",
+      "end": "2026-12-10T19:00:00"
+    }
+  ],
+  "expected_output": {
+    "feasible": true,
+    "checks": [
+      "all_tasks_scheduled",
+      "within_availability",
+      "before_deadlines",
+      "estimated_duration_met"
+    ]
+  }
+}

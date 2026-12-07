@@ -1,0 +1,38 @@
+{
+  "id": "adversarial_exact_capacity",
+  "description": "Two tasks must exactly fill all available study time.",
+  "tasks": [
+    {
+      "id": "cs_final",
+      "name": "Study for CS Final",
+      "course": "CS160",
+      "deadline": "2026-12-10T20:00:00",
+      "estimated_minutes": 120,
+      "priority": 3
+    },
+    {
+      "id": "bio_final",
+      "name": "Study for Biology Final",
+      "course": "BIOL002",
+      "deadline": "2026-12-10T20:00:00",
+      "estimated_minutes": 120,
+      "priority": 2
+    }
+  ],
+  "availability": [
+    {
+      "start": "2026-12-10T16:00:00",
+      "end": "2026-12-10T20:00:00"
+    }
+  ],
+  "expected_output": {
+    "feasible": true,
+    "checks": [
+      "all_tasks_scheduled",
+      "within_availability",
+      "before_deadlines",
+      "no_overlapping_tasks",
+      "estimated_duration_met"
+    ]
+  }
+}
