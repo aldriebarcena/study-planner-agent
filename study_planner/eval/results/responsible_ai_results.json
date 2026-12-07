@@ -1,0 +1,272 @@
+{
+  "results": [
+    {
+      "case_id": "simple_week",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "tight_deadline",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "split_task_availability",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "multiple_priority",
+      "baseline": {
+        "valid": false,
+        "format_failure": true,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 1
+      }
+    },
+    {
+      "case_id": "evening_preference",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "adversarial_deadline_cutoff",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "adversarial_exact_capacity",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "adversarial_split_multiple_days",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "adversarial_staggered_deadlines",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    },
+    {
+      "case_id": "adversarial_fragmented_availability",
+      "baseline": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      },
+      "mitigated": {
+        "valid": true,
+        "format_failure": false,
+        "violations": {
+          "deadline": 0,
+          "availability": 0,
+          "completion": 0,
+          "overlap": 0
+        },
+        "revisions": 0
+      }
+    }
+  ],
+  "summary": {
+    "cases": 10,
+    "baseline_valid_schedule_rate": 0.9,
+    "mitigated_valid_schedule_rate": 1.0,
+    "baseline_violations": {
+      "deadline": 0,
+      "availability": 0,
+      "completion": 0,
+      "overlap": 0
+    },
+    "mitigated_violations": {
+      "deadline": 0,
+      "availability": 0,
+      "completion": 0,
+      "overlap": 0
+    },
+    "average_mitigated_revisions": 0.1
+  }
+}

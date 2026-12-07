@@ -1,0 +1,54 @@
+{
+  "id": "adversarial_staggered_deadlines",
+  "description": "Multiple tasks have different deadlines and compete for shared availability.",
+  "tasks": [
+    {
+      "id": "math_exam",
+      "name": "Study for Math Exam",
+      "course": "MATH010",
+      "deadline": "2026-12-09T18:00:00",
+      "estimated_minutes": 90,
+      "priority": 2
+    },
+    {
+      "id": "cs_project",
+      "name": "Finish CS Project",
+      "course": "CS160",
+      "deadline": "2026-12-10T20:00:00",
+      "estimated_minutes": 120,
+      "priority": 3
+    },
+    {
+      "id": "bio_quiz",
+      "name": "Study for Biology Quiz",
+      "course": "BIOL002",
+      "deadline": "2026-12-11T20:00:00",
+      "estimated_minutes": 60,
+      "priority": 1
+    }
+  ],
+  "availability": [
+    {
+      "start": "2026-12-08T17:00:00",
+      "end": "2026-12-08T19:00:00"
+    },
+    {
+      "start": "2026-12-09T16:00:00",
+      "end": "2026-12-09T18:00:00"
+    },
+    {
+      "start": "2026-12-10T17:00:00",
+      "end": "2026-12-10T19:00:00"
+    }
+  ],
+  "expected_output": {
+    "feasible": true,
+    "checks": [
+      "all_tasks_scheduled",
+      "within_availability",
+      "before_deadlines",
+      "no_overlapping_tasks",
+      "estimated_duration_met"
+    ]
+  }
+}
